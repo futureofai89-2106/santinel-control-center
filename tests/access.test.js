@@ -1,0 +1,23 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { authorize, sessionFromHeaders, PERMISSIONS } = require('../src/access');
+
+const ctx=(role,extra={})=>({actorId:'actor-a',role,tenantId:'t1',cohorts:['Finance','HR','IT'],mfa:false,...extra});
+test('viewer can read dashboard',()=>assert.equal(authorize(ctx('viewer'),'dashboard:read').allowed,true));
+test('viewer cannot create campaign',()=>assert.equal(authorize(ctx('viewer'),'campaign:create').reason,'PERMISSION_DENIED'));
+test('unknown role is denied',()=>assert.equal(authorize(ctx('root'),'dashboard:read').reason,'UNKNOWN_ROLE'));
+test('campaign manager can create',()=>assert.equal(authorize(ctx('campaign_manager'),'campaign:create').allowed,true));
+test('analyst can compute report',()=>assert.equal(authorize(ctx('analyst'),'report:compute').allowed,true));
+test('auditor can read audit',()=>assert.equal(authorize(ctx('auditor'),'audit:read').allowed,true));
+test('service ingestor has narrow scope',()=>assert.deepEqual(PERMISSIONS.service_ingestor,['event:ingest']));
+test('tenant mismatch is denied',()=>assert.equal(authorize(ctx('viewer'),'dashboard:read',{tenantId:'t2'}).reason,'TENANT_MISMATCH'));
+test('cohort mismatch is denied',()=>assert.equal(authorize(ctx('viewer',{cohorts:['HR']}),'report:read',{cohort:'Finance'}).reason,'COHORT_OUT_OF_SCOPE'));
+test('privileged operation requires MFA',()=>assert.equal(authorize(ctx('security_admin'),'campaign:approve').reason,'MFA_REQUIRED'));
+test('security admin with MFA may approve',()=>assert.equal(authorize(ctx('security_admin',{mfa:true}),'campaign:approve',{createdBy:'other'}).allowed,true));
+test('creator cannot approve own campaign',()=>assert.equal(authorize(ctx('security_admin',{mfa:true}),'campaign:approve',{createdBy:'actor-a'}).reason,'SEPARATION_OF_DUTIES'));
+test('invalid authorization blocks action',()=>assert.equal(authorize(ctx('security_admin',{mfa:true}),'campaign:launch',{authorizationStatus:'PENDING'}).reason,'AUTHORIZATION_NOT_VALID'));
+test('expired authorization blocks action',()=>assert.equal(authorize(ctx('security_admin',{mfa:true}),'campaign:launch',{authorizationStatus:'VALID',authorizationExpiresAt:'2020-01-01T00:00:00Z'}).reason,'AUTHORIZATION_EXPIRED'));
+test('header session defaults safely',()=>assert.equal(sessionFromHeaders({}).role,'campaign_manager'));
+test('header session enables MFA explicitly',()=>assert.equal(sessionFromHeaders({'x-demo-role':'security_admin','x-mfa':'true'}).mfa,true));
+test('non-true MFA header is false',()=>assert.equal(sessionFromHeaders({'x-mfa':'1'}).mfa,false));

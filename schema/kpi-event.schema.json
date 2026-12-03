@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/kpi-event.schema.json",
+  "title": "Sentinel KPI Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "campaign_id", "scenario_id", "participant_id", "cohort", "type", "occurred_at"],
+  "properties": {
+    "event_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "campaign_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "scenario_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "participant_id": { "type": "string", "pattern": "^[a-f0-9]{16,64}$" },
+    "cohort": { "enum": ["Finance", "HR", "IT"] },
+    "type": { "enum": ["SCHEDULED", "DELIVERED", "REPORTED", "VERIFIED", "UNSAFE_INTERACTION", "CRITICAL_REAL_ACTION", "EXCLUDED", "BOUNCED"] },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "verification_eligible": { "type": "boolean" },
+    "metadata": { "type": "object", "maxProperties": 20, "additionalProperties": { "type": ["string", "number", "boolean", "null"] } }
+  }
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#0b1324">
+  <title>Sentinel Control Center</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navigare principală">
+      <a class="brand" href="#overview" aria-label="Sentinel Control Center">
+        <span class="brand-mark">S</span>
+        <span><strong>Sentinel</strong><small>CONTROL CENTER</small></span>
+      </a>
+      <div class="workspace-pill"><span class="status-dot"></span><span><small>Workspace</small>Cyber Awareness Lab</span><b>⌄</b></div>
+      <nav id="nav"></nav>
+      <div class="sidebar-bottom">
+        <div class="safety-mini"><span>✓</span><div><b>Safe simulation</b><small>External transport disabled</small></div></div>
+        <button class="profile" id="profileButton"><span class="avatar">GL</span><span><b>Gheorghe Lazar</b><small id="profileRole">Campaign manager</small></span><b>⋮</b></button>
+      </div>
+    </aside>
+    <div class="main-shell">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuButton" aria-label="Deschide meniul">☰</button>
+        <div class="breadcrumbs"><span>Cyber Awareness</span><b>/</b><strong id="pageCrumb">Overview</strong></div>
+        <div class="top-actions">
+          <span class="local-badge"><span></span> LOCAL SAFE MODE</span>
+          <button class="icon-btn" title="Ajutor">?</button>
+          <button class="icon-btn" title="Notificări">♧<i></i></button>
+          <button class="stop-top" id="stopTop">EMERGENCY STOP</button>
+        </div>
+      </header>
+      <main id="main" tabindex="-1"></main>
+    </div>
+  </div>
+  <div id="toastRegion" class="toast-region" aria-live="polite"></div>
+  <div id="modalRoot"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>

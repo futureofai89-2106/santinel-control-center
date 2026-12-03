@@ -1,0 +1,34 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { computeKpis, validateEvent, percentile, metric, round } = require('../src/kpi');
+
+let sequence = 0;
+const event = (type, minutes = 0, extra = {}) => ({ event_id:`e-${++sequence}`,campaign_id:'c1',scenario_id:'s1',participant_id:'p1',cohort:'Finance',type,occurred_at:new Date(Date.parse('2026-01-01T10:00:00Z')+minutes*60000).toISOString(),...extra });
+
+test('validates a complete event',()=>assert.equal(validateEvent(event('DELIVERED')),true));
+test('rejects missing required field',()=>assert.throws(()=>validateEvent({...event('DELIVERED'),event_id:''}),/MISSING_FIELD/));
+test('rejects unsupported type',()=>assert.throws(()=>validateEvent({...event('DELIVERED'),type:'CLICKED'}),/INVALID_EVENT_TYPE/));
+test('rejects invalid timestamp',()=>assert.throws(()=>validateEvent({...event('DELIVERED'),occurred_at:'nope'}),/INVALID_TIMESTAMP/));
+test('rejects unknown cohort',()=>assert.throws(()=>validateEvent({...event('DELIVERED'),cohort:'Sales'}),/INVALID_COHORT/));
+test('computes report rate',()=>{const r=computeKpis([event('DELIVERED'),event('REPORTED',5)]);assert.equal(r.reportRate.value,100)});
+test('computes verification rate',()=>{const r=computeKpis([event('DELIVERED'),event('VERIFIED',1)]);assert.equal(r.verificationRate.value,100)});
+test('computes unsafe rate once per participant',()=>{const r=computeKpis([event('DELIVERED'),event('UNSAFE_INTERACTION',1),event('UNSAFE_INTERACTION',2)]);assert.equal(r.unsafeInteractionRate.value,100)});
+test('deduplicates identical event id',()=>{const d=event('DELIVERED');const r=computeKpis([d,d]);assert.equal(r.reportRate.denominator,1)});
+test('excludes bounced delivery',()=>{const r=computeKpis([event('DELIVERED'),event('BOUNCED',1)]);assert.equal(r.reportRate.value,null)});
+test('excludes explicitly excluded participant',()=>{const r=computeKpis([event('DELIVERED'),event('EXCLUDED',1)]);assert.equal(r.reportRate.denominator,0)});
+test('returns N/A for zero verification population',()=>{const r=computeKpis([event('DELIVERED',0,{verification_eligible:false})]);assert.equal(r.verificationRate.status,'NO_ELIGIBLE_POPULATION')});
+test('rejects report without delivery',()=>assert.throws(()=>computeKpis([event('REPORTED',2)]),/REPORT_WITHOUT_DELIVERY/));
+test('rejects report before delivery',()=>assert.throws(()=>computeKpis([event('DELIVERED',5),event('REPORTED',2)]),/REPORT_BEFORE_DELIVERY/));
+test('rejects contradictory cohort',()=>assert.throws(()=>computeKpis([event('DELIVERED'),event('VERIFIED',1,{cohort:'HR'})]),/CONTRADICTORY_COHORT/));
+test('computes odd median',()=>assert.equal(percentile([1,5,9],.5),5));
+test('computes even median',()=>assert.equal(percentile([1,5,9,13],.5),7));
+test('computes p90 interpolation',()=>assert.equal(percentile([0,10],.9),9));
+test('returns null percentile for empty input',()=>assert.equal(percentile([],.5),null));
+test('computes time score capped at 100',()=>{const r=computeKpis([event('DELIVERED'),event('REPORTED',2),event('VERIFIED',1)],{targetMinutes:5});assert.equal(r.awarenessScore.value,100)});
+test('time score decreases beyond target',()=>{const r=computeKpis([event('DELIVERED'),event('REPORTED',10)],{targetMinutes:5});assert.ok(r.awarenessScore.value<100)});
+test('renormalizes awareness score when KPI missing',()=>{const r=computeKpis([event('DELIVERED',0,{verification_eligible:false}),event('REPORTED',2)]);assert.equal(r.awarenessScore.components_used,3)});
+test('critical event overrides score status',()=>{const r=computeKpis([event('DELIVERED'),event('REPORTED',1),event('VERIFIED',1),event('CRITICAL_REAL_ACTION',1)]);assert.equal(r.awarenessScore.status,'CRITICAL_OVERRIDE')});
+test('critical event is an absolute count',()=>{const r=computeKpis([event('DELIVERED'),event('CRITICAL_REAL_ACTION',1)]);assert.equal(r.criticalRealActions.value,1)});
+test('metric preserves numerator and denominator',()=>assert.deepEqual(metric('X',5,10).value,50));
+test('rounds only final value',()=>assert.equal(round(2.345,2),2.35));
