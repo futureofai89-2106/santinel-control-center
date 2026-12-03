@@ -47,7 +47,7 @@ function build({ fragment }) {
   const body = index.slice(index.indexOf('<body>') + 6, index.indexOf('</body>')).replace(/\s*<script[^>]*><\/script>/g, '');
   const css = `${read('public/styles.css')}\n${read('public/firm.css')}`;
   // app.js and firm.js share one script so firm pages are registered before the first render.
-  const scripts = [bundle(), read('public/firm-data.js'), `${read('public/app.js')}\n;\n${read('public/firm.js')}`].map((js) => `<script>\n${safe(js)}\n</script>`).join('\n');
+  const scripts = [bundle(), ...(fragment ? [read('scripts/standalone/artifact-downloads.js')] : []), read('public/firm-data.js'), `${read('public/app.js')}\n;\n${read('public/firm.js')}`].map((js) => `<script>\n${safe(js)}\n</script>`).join('\n');
   const head = `<title>Sentinel Control Center</title>\n<style>\n${css}\n</style>`;
   if (fragment) return `${head}\n${body}\n${scripts}\n`;
   return `<!doctype html>\n<html lang="ro">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light">\n${head}\n</head>\n<body>\n${body}\n${scripts}\n</body>\n</html>\n`;
