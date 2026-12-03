@@ -197,7 +197,9 @@ async function renderPage() {
   state.page = pageMeta[state.page] ? state.page : 'overview';
   renderNav(); $('#pageCrumb').textContent = pageMeta[state.page][0];
   const renderers = { overview:renderOverview,campaigns:renderCampaigns,scenarios:renderScenarios,calendar:renderCalendar,reports:renderReports,approvals:renderApprovals,incident:renderIncident,audit:renderAudit,settings:renderSettings };
+  Object.assign(renderers, window.firmRenderers || {});
   await renderers[state.page]();
+  if (window.firmAfterRender) await window.firmAfterRender(state.page);
   $('#main').focus({ preventScroll:true });
 }
 

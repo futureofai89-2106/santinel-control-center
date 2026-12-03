@@ -40,6 +40,28 @@ Aplicația folosește numai module Node.js standard și nu are dependențe npm r
 - **Incident response:** SEV-1/2/3, emergency stop global și reset numai după închiderea acțiunilor critice.
 - **CI:** teste blocante, coverage, npm audit, CodeQL și Gitleaks.
 
+## Servicii clienți (integrat din Citadela Cyber Console)
+
+Secțiunea **Servicii clienți** din meniu adaugă instrumentele unei firme de securitate pentru lucrul cu clienții:
+
+| Pagină | Ce face |
+|---|---|
+| **Clienți** | Portofoliul de clienți, evaluarea rapidă și proiectele fiecărui client |
+| **Proiecte de testare** | Autorizare (Rules of Engagement) → testare pe liste de verificare → raport cu scor A–D, export .html |
+| **Remedieri** | Constatări deschise, cu termene după severitate: critic 7 z, ridicat 30, mediu 90, scăzut 180 |
+| **Registru incidente** | Incidentele clienților, cu termenele NIS2 (DNSC: 24h / 72h / o lună) și GDPR (ANSPDCP: 72h) |
+| **Catalog teste** | 52 de servicii în 8 categorii, cu standard, durată și verificări |
+| **Evaluare rapidă** | 18 întrebări NIST CSF 2.0, cu recomandarea testelor potrivite |
+| **Academie** | 8 module cu lecții și teste, laboratoare, certificări și instrumente |
+
+Pe **Overview** apare un rezumat cu constatările deschise, remedierile întârziate și următoarele termene legale.
+
+**Siguranță:** serverul refuză rezultatele de testare până când autorizarea scrisă este completă (`409 AUTHORIZATION_REQUIRED_BEFORE_TESTING`). Accesul trece prin RBAC (`firm:read` pentru toate rolurile umane, `firm:write` pentru analyst, campaign manager și security admin), iar fiecare scriere sau refuz intră în auditul hash-chain.
+
+**Date:** se salvează în `data/firm.json` (exclus din git). Calea se poate schimba cu `SENTINEL_FIRM_FILE`. La prima pornire se creează un client, un proiect și un incident marcate „exemplu”.
+
+API: `GET /api/firm`, `PUT|DELETE /api/firm/{clients|engagements|incidents}/{id}`.
+
 ## Roluri demonstrative
 
 Schimbă rolul din profilul din stânga-jos:

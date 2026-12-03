@@ -9,6 +9,8 @@ const { aggregateCohorts, computeKpis } = require('./kpi');
 const { assertSafeShape, sanitizeText, validateRecipients, pseudonymize } = require('./security');
 const { authorize, sessionFromHeaders } = require('./access');
 const { AuditLog } = require('./audit');
+const { FirmStore } = require('./firm');
+const { TESTS: CATALOG } = require('../public/firm-data');
 
 const ROOT = path.resolve(__dirname, '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -49,12 +51,13 @@ function initialCampaigns() {
   ];
 }
 
-function createState() {
+function createState(options = {}) {
   const audit = new AuditLog();
   audit.append({ actorId: 'system', action: 'SYSTEM_START', outcome: 'SUCCESS', metadata: { mode: 'LOCAL_SAFE' } });
   audit.append({ actorId: 'ana.manager', action: 'CAMPAIGN_APPROVED', outcome: 'SUCCESS', resourceId: 'SIM-2026-Q4-011', metadata: { cohort: 'IT' } });
   audit.append({ actorId: 'gheorghe.operator', action: 'REPORT_EXPORTED', outcome: 'SUCCESS', resourceId: 'SIM-2026-Q4-009', metadata: { format: 'aggregate' } });
-  return { campaigns: initialCampaigns(), events: demoEvents(), audit, emergencyStop: false, incident: null };
+  const firm = new FirmStore({ file: options.firmFile || null, catalogIds: new Set(Object.keys(CATALOG)) });
+  return { campaigns: initialCampaigns(), events: demoEvents(), audit, emergencyStop: false, incident: null, firm };
 }
 
 function json(res, status, body) {
@@ -196,6 +199,31 @@ async function handleApi(state, req, res, url) {
     return json(res, 201, { campaign: { ...campaign, recipientRefs: undefined }, gate: 'PASSED', note: 'Aprobarea de către un al doilea actor este obligatorie.' });
   }
 
+  if (req.method === 'GET' && url.pathname === '/api/firm') {
+    const session = requireAccess(state, req, res, 'firm:read');
+    if (!session) return;
+    return json(res, 200, state.firm.list());
+  }
+  const firmMatch = url.pathname.match(/^\/api\/firm\/(clients|engagements|incidents)\/([A-Za-z0-9_-]{1,64})$/);
+  if (firmMatch && (req.method === 'PUT' || req.method === 'DELETE')) {
+    const [, collection, docId] = firmMatch;
+    const session = requireAccess(state, req, res, 'firm:write', { id: docId });
+    if (!session) return;
+    if (req.method === 'DELETE') {
+      const removed = state.firm.remove(collection, docId);
+      state.audit.append({ actorId: session.actorId, action: `FIRM_${collection.toUpperCase()}_DELETED`, outcome: removed ? 'SUCCESS' : 'NOT_FOUND', resourceId: docId });
+      return json(res, removed ? 200 : 404, { removed });
+    }
+    const body = await readBody(req);
+    let result;
+    try { result = state.firm.upsert(collection, docId, body); } catch (error) {
+      state.audit.append({ actorId: session.actorId, action: `FIRM_${collection.toUpperCase()}_REJECTED`, outcome: 'DENY', resourceId: docId, metadata: { reason: error.message } });
+      return json(res, error.status || 400, { error: error.message });
+    }
+    state.audit.append({ actorId: session.actorId, action: `FIRM_${collection.toUpperCase()}_${result.created ? 'CREATED' : 'UPDATED'}`, outcome: 'SUCCESS', resourceId: docId });
+    return json(res, result.created ? 201 : 200, result.doc);
+  }
+
   const actionMatch = url.pathname.match(/^\/api\/campaigns\/([^/]+)\/(approve|launch)$/);
   if (req.method === 'POST' && actionMatch) {
     const campaign = state.campaigns.find((item) => item.id === decodeURIComponent(actionMatch[1]));
@@ -288,7 +316,7 @@ function createServer(state = createState()) {
 if (require.main === module) {
   const host = process.env.HOST || '127.0.0.1';
   const port = Number(process.env.PORT || 4173);
-  createServer().listen(port, host, () => console.log(`Sentinel Control Center: http://${host}:${port}`));
+  createServer(createState({ firmFile: process.env.SENTINEL_FIRM_FILE || path.join(ROOT, 'data', 'firm.json') })).listen(port, host, () => console.log(`Sentinel Control Center: http://${host}:${port}`));
 }
 
 module.exports = { createServer, createState, approvalChecklist, createEml, demoEvents, dashboardPayload, RESERVED_DOMAINS };

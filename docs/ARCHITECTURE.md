@@ -4,6 +4,7 @@
 Browser dashboard
   ├─ Overview / Campaigns / Scenarios / Calendar
   ├─ Reports / Approval gate / Incident / Audit
+  ├─ Client services: Clients / Engagements / Remediation / Registry / Catalog / Assessment / Academy
   └─ role-aware API client
             │
 Node.js HTTP server
@@ -12,6 +13,7 @@ Node.js HTTP server
   ├─ campaign state machine
   ├─ local .eml generator
   ├─ KPI-1.0 computation engine
+  ├─ firm store (src/firm.js): validation, authorization gate, JSON persistence
   └─ pseudonymized SHA-256 audit chain
             │
   in-memory demo state + local outbox/

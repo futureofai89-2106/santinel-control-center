@@ -1,11 +1,11 @@
 'use strict';
 
 const PERMISSIONS = Object.freeze({
-  viewer: ['dashboard:read', 'campaign:read', 'report:read'],
-  analyst: ['dashboard:read', 'campaign:read', 'report:read', 'report:compute', 'audit:read'],
-  campaign_manager: ['dashboard:read', 'campaign:read', 'campaign:create', 'campaign:launch', 'report:read'],
-  security_admin: ['dashboard:read', 'campaign:read', 'campaign:approve', 'campaign:launch', 'emergency:stop', 'emergency:reset', 'audit:read', 'audit:export', 'report:read'],
-  auditor: ['dashboard:read', 'campaign:read', 'report:read', 'audit:read', 'audit:export'],
+  viewer: ['dashboard:read', 'campaign:read', 'report:read', 'firm:read'],
+  analyst: ['dashboard:read', 'campaign:read', 'report:read', 'report:compute', 'audit:read', 'firm:read', 'firm:write'],
+  campaign_manager: ['dashboard:read', 'campaign:read', 'campaign:create', 'campaign:launch', 'report:read', 'firm:read', 'firm:write'],
+  security_admin: ['dashboard:read', 'campaign:read', 'campaign:approve', 'campaign:launch', 'emergency:stop', 'emergency:reset', 'audit:read', 'audit:export', 'report:read', 'firm:read', 'firm:write'],
+  auditor: ['dashboard:read', 'campaign:read', 'report:read', 'audit:read', 'audit:export', 'firm:read'],
   service_ingestor: ['event:ingest']
 });
 
