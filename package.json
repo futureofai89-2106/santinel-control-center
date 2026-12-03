@@ -12,7 +12,8 @@
     "test:access": "node --test tests/access.test.js",
     "test:audit": "node --test tests/audit.test.js",
     "test:coverage": "node --experimental-test-coverage --test tests/*.test.js",
-    "ci": "npm test && npm run test:coverage && npm audit --audit-level=high --ignore-scripts"
+    "ci": "npm test && npm run test:coverage && npm audit --audit-level=high --ignore-scripts",
+    "build:standalone": "node scripts/build-standalone.js"
   },
   "engines": {
     "node": ">=20"

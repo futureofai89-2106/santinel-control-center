@@ -62,6 +62,16 @@ Pe **Overview** apare un rezumat cu constatările deschise, remedierile întârz
 
 API: `GET /api/firm`, `PUT|DELETE /api/firm/{clients|engagements|incidents}/{id}`.
 
+## Versiune fără server (standalone)
+
+```bash
+npm run build:standalone
+```
+
+Generează `dist/index.html`, un singur fișier care rulează fără Node.js: codul serverului din `src/` (RBAC, audit, autorizare, validare) rulează direct în browser, iar apelurile `fetch('/api/...')` sunt direcționate către el. Se deschide direct în browser sau se poate publica pe GitHub Pages.
+
+Diferențe față de serverul Node: datele clienților se păstrează în browserul fiecărui utilizator (`localStorage`), auditul se resetează la reîncărcarea paginii (ca la serverul demonstrativ), iar fișierele `.eml` rămân în memorie.
+
 ## Roluri demonstrative
 
 Schimbă rolul din profilul din stânga-jos:

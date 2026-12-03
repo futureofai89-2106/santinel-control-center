@@ -319,4 +319,4 @@ if (require.main === module) {
   createServer(createState({ firmFile: process.env.SENTINEL_FIRM_FILE || path.join(ROOT, 'data', 'firm.json') })).listen(port, host, () => console.log(`Sentinel Control Center: http://${host}:${port}`));
 }
 
-module.exports = { createServer, createState, approvalChecklist, createEml, demoEvents, dashboardPayload, RESERVED_DOMAINS };
+module.exports = { createServer, createState, handleApi, approvalChecklist, createEml, demoEvents, dashboardPayload, RESERVED_DOMAINS };
